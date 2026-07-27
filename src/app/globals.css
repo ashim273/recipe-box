@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+/* Light-only, cozy-cookbook palette — dark mode is intentionally out of
+   scope (not requested, and it works against the pastel aesthetic). Each
+   category gets its own soft accent pair (fill + a stronger tone for text/
+   icons on top of the fill), used to tint tabs, cards, and the add-recipe
+   sheet per category. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-cream: #fbf3e7;
+  --color-surface: #fffdf9;
+  --color-ink: #4a4038;
+  --color-ink-muted: #8a7f74;
+  --color-border: #eae0d5;
+
+  --color-sage: #a9c1a0;
+  --color-sage-strong: #6f8f65;
+  --color-rose: #e3b7b0;
+  --color-rose-strong: #b77c73;
+  --color-lavender: #c9bfdd;
+  --color-lavender-strong: #8b7fae;
+  --color-beige: #e0c097;
+  --color-beige-strong: #a8804f;
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 2px 8px rgba(74, 64, 56, 0.06), 0 8px 24px rgba(74, 64, 56, 0.05);
 }
 
+/* Registers the variables above as real Tailwind utilities (bg-cream,
+   text-ink, border-border, rounded-card, shadow-card, font-heading, ...). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-cream: var(--color-cream);
+  --color-surface: var(--color-surface);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-border: var(--color-border);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-sage: var(--color-sage);
+  --color-sage-strong: var(--color-sage-strong);
+  --color-rose: var(--color-rose);
+  --color-rose-strong: var(--color-rose-strong);
+  --color-lavender: var(--color-lavender);
+  --color-lavender-strong: var(--color-lavender-strong);
+  --color-beige: var(--color-beige);
+  --color-beige-strong: var(--color-beige-strong);
+
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-card: var(--shadow-card);
+
+  --font-heading: var(--font-fraunces);
+  --font-sans: var(--font-figtree);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans), Georgia, serif;
+}
+
+::selection {
+  background: var(--color-sage);
 }

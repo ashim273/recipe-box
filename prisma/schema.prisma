@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// One top-level tab: Baking, Mocktails, Dishes, or a custom category added
+/// from Settings. `allowsLinkImport` is the single behavior switch between
+/// them — true (the default, and what every new custom category gets) means
+/// the add-recipe sheet offers both "Paste a link" and "Write my own"; false
+/// (set only on the seeded Mocktails row) means only "Write my own" is
+/// offered, and every IngredientSection under that category is presented in
+/// the UI as a named "component" with its optional sourceUrl surfaced.
+model Category {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  isDefault        Boolean  @default(false)
+  allowsLinkImport Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  recipes Recipe[]
+}
+
+/// A single recipe. sourceUrl is set only for recipes created via "Paste a
+/// link" and is kept even after manual edits, so the user can always jump
+/// back to the original page. Times are pre-converted to minutes at import
+/// time (see lib/duration.ts) so display/edit code never re-parses ISO 8601.
+/// servings stays free text because recipeYield in the wild is often
+/// "12 cookies" or "4-6 servings", not a bare number.
+model Recipe {
+  id               String   @id @default(cuid())
+  categoryId       String
+  category         Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  title            String
+  imageUrl         String?
+  servings         String?
+  prepTimeMinutes  Int?
+  cookTimeMinutes  Int?
+  totalTimeMinutes Int?
+  sourceUrl        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sections IngredientSection[]
+  steps    Step[]
+  notes    Note[]
+
+  @@index([categoryId])
+}
+
+/// A named group of ingredients — "Crust"/"Filling" for a baking recipe, or
+/// "Base"/"Syrup"/"Garnish" for a mocktail. `name` nullable = the default
+/// unlabeled section every non-mocktail recipe starts with. `sourceUrl` is
+/// the per-component "this came from this blog post" reference link the
+/// Mocktails category needs; it's simply left null everywhere else, which is
+/// why a separate Component model isn't worth inventing.
+model IngredientSection {
+  id        String  @id @default(cuid())
+  recipeId  String
+  recipe    Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  name      String?
+  sourceUrl String?
+  sortOrder Int     @default(0)
+
+  ingredients Ingredient[]
+
+  @@index([recipeId])
+}
+
+/// One ingredient row. quantity/unit/name are what's shown and freely
+/// editable. original* mirrors whatever was extracted from the source page
+/// at import time and is never touched by later edits — the "reset to
+/// parsed" button in the UI just copies original* back over the live
+/// fields. All three original* fields stay null for hand-written recipes
+/// (nothing to reset to).
+model Ingredient {
+  id        String            @id @default(cuid())
+  sectionId String
+  section   IngredientSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  sortOrder Int               @default(0)
+
+  quantity String?
+  unit     String?
+  name     String
+
+  originalQuantity String?
+  originalUnit     String?
+  originalName     String?
+
+  note Note?
+
+  @@index([sectionId])
+}
+
+model Step {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  sortOrder Int    @default(0)
+  text      String
+
+  note Note?
+
+  @@index([recipeId])
+}
+
+/// A Google-Docs-style pinned comment. Exactly one of ingredientId/stepId is
+/// set — enforced in note-actions.ts, not via a DB CHECK constraint (not
+/// worth the portability complexity across Prisma+libSQL for a personal
+/// app). recipeId is denormalized onto every note so deleting a recipe
+/// cascades notes directly, and so "does this recipe have any notes" never
+/// needs a join through ingredients/steps.
+///
+/// The two @@unique below rely on standard SQL behavior: NULL is never
+/// considered equal to NULL in a unique index, so `@@unique([ingredientId])`
+/// allows unlimited rows where ingredientId IS NULL (i.e. every step-note)
+/// while still enforcing "at most one note per ingredient" — same reasoning
+/// for stepId. This gives "one note per item" for free, matching the
+/// spec's singular popover-per-item model.
+model Note {
+  id           String      @id @default(cuid())
+  recipeId     String
+  recipe       Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String?     @unique
+  ingredient   Ingredient? @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  stepId       String?     @unique
+  step         Step?       @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  body         String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([recipeId])
+}
