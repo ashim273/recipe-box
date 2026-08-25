@@ -17,7 +17,6 @@ export default async function RecipeDetailPage({
   if (!recipe || recipe.category.slug !== categorySlug) notFound();
 
   const category = recipe.category;
-  const noun = category.allowsLinkImport ? "Section" : "Component";
 
   const initialFormValues: Partial<RecipeFormInput> = {
     title: recipe.title,
@@ -102,9 +101,7 @@ export default async function RecipeDetailPage({
         {recipe.sections.map((section) => (
           <div key={section.id}>
             {section.name && (
-              <h3 className="mb-1.5 font-heading text-sm font-medium text-ink-muted">
-                {noun}: {section.name}
-              </h3>
+              <h3 className="mb-1.5 font-heading text-sm font-medium text-ink-muted">{section.name}</h3>
             )}
             {section.sourceUrl && (
               <a
